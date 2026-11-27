@@ -49,9 +49,28 @@ UKR_FWD_EXCLUDE <- as.Date(c("2022-02-24", "2023-10-02"))
 # means around each event in R/03_descriptives.R.
 EVENT_WINDOW <- 30L
 
-# Event dates for the event-study extension (documented in README).
+# Policy events (documented in README). type: "devaluation" = step change in
+# the official rate; "controls" = change in FX-access rules or regime.
+# R/03_descriptives.R uses the Argentine rows; R/06_events.R uses all rows.
 EVENTS <- data.table(
-  iso3  = c("ARG", "ARG"),
-  date  = as.Date(c("2023-12-13", "2025-04-14")),
-  label = c("Official devaluation", "Easing of FX controls for individuals")
+  iso3  = c("ARG", "ARG", "UKR", "UKR"),
+  date  = as.Date(c("2023-12-13", "2025-04-14", "2022-07-21", "2023-10-03")),
+  type  = c("devaluation", "controls", "devaluation", "controls"),
+  label = c("Official devaluation", "Easing of FX controls for individuals",
+            "Official devaluation (peg reset)",
+            "Move to managed flexibility")
 )
+
+# ---- Model settings (R/04 to R/08) ---------------------------------------
+# Newey-West / Driscoll-Kraay bandwidth (days) for full-sample daily
+# regressions. The premium is so persistent (AR(1) up to 0.99) that the
+# automatic Newey-West (1994) rule (about 8 lags here) is too short, so one
+# month is used. Short event windows use the automatic rule (nw_lag() in
+# functions.R); h-day predictive regressions use h lags.
+NW_LAG_DAILY  <- 30L
+ITS_WINDOW    <- 60L        # calendar days on each side of an event
+PLACEBO_STEP  <- 7L         # spacing (days) between placebo event dates
+PLACEBO_GAP   <- 2L * ITS_WINDOW  # placebo windows never overlap an event window
+PRED_HORIZONS <- c(30L, 90L)  # calendar-day horizons for predictive models
+MIN_DAYS_MONTH <- 15L      # min. daily obs. for a monthly mean in Model 5(a)
+ECM_LAGS      <- 1L         # lagged differences in the error-correction model

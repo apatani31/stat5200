@@ -21,7 +21,20 @@ renv::restore()          # installs the exact package versions in renv.lock
 source("run_all.R")      # or, from a terminal: Rscript run_all.R
 ```
 
-Then compile `paper/proposal.tex` (it reads `output/tables/desc_stats_proposal.tex`).
+Then compile the report from inside `paper/` (it reads `../output/`):
+
+```bash
+cd paper
+pdflatex final_report.tex && pdflatex final_report.tex   # twice for references
+```
+
+`paper/final_report.tex` takes every estimate and data statistic in its text
+from the macro files `output/tables/macros_0*.tex` and `eda_macros.tex`, and
+every table from `output/tables/` (Table 1 is `desc_stats_table1.tex`), all
+written by the R scripts. The only numbers typed by hand are the replication
+medians quoted from the replication repository, "under 0.01" in the abstract,
+and the market closing-time gaps in hours. A full run of the model scripts
+takes under a minute.
 
 ## Repository layout
 
@@ -32,9 +45,15 @@ Then compile `paper/proposal.tex` (it reads `output/tables/desc_stats_proposal.t
 | `R/01b_pull_refinitiv.py` | Pulls licensed LSEG/Refinitiv data (RICs in `data/refinitiv_rics.csv`) |
 | `R/02_clean.R` | Builds `data/processed/panel_daily.csv` |
 | `R/03_descriptives.R` | Summary statistics table and premium figure |
-| `replication/` | Replication of Graf von Luckner, Koepke and Sgherri (2024) |
+| `R/functions.R` | Helpers shared by the model scripts: Newey-West / Driscoll-Kraay tables, Wald test, LaTeX table and macro writers |
+| `R/04_persistence.R` | Model 1: mean premium (Newey-West), AR(1), half-life, ADF and KPSS tests |
+| `R/05_decomposition.R` | Model 2: premium on forward-implied expected depreciation, by country and pooled (levels and first differences) |
+| `R/06_events.R` | Model 3: interrupted time series around the events below, with placebo p-values |
+| `R/07_predictive.R` | Model 4: future official depreciation (30 and 90 days) on the premium and the forward |
+| `R/08_comparison.R` | Model 5: USDT vs IMF Bitcoin premium (monthly); cointegration and error-correction model with Argentina's CCL gap |
+| `replication/` | Placeholder; the replication of Graf von Luckner, Koepke and Sgherri (2024) is in https://github.com/apatani31/stat5200_replication |
 | `output/` | Generated tables and figures (never edited by hand) |
-| `paper/` | LaTeX proposal and final report |
+| `paper/` | Final report (`final_report.tex`, `final_report.pdf`) |
 
 ## Data sources
 
@@ -50,6 +69,8 @@ Then compile `paper/proposal.tex` (it reads `output/tables/desc_stats_proposal.t
 `usdt_premium = log(USDT price in local currency / official USD rate)`.
 Weekend official rates are carried forward from the last quote.
 `exp_dep_1m = log(F_1M / S)` is forward-implied expected depreciation (Refinitiv only).
+`parallel_gap = log(CCL / S)` is Argentina's legal parallel-market gap; `ccl_quoted`
+marks days with an actual CCL quote (Argentine trading days), used by Model 5.
 
 ## Data-quality rules
 
@@ -73,7 +94,8 @@ Applied in `R/02_clean.R` with settings in `R/00_config.R`; raw files are never 
 
 Refinitiv data cannot be redistributed. The repository contains the pull script
 and RIC list; anyone with Workspace access regenerates the file. Without it,
-`02_clean.R` falls back to Yahoo spot rates and skips the forward-based variables.
+`02_clean.R` falls back to Yahoo spot rates and skips the forward-based variables,
+and `run_all.R` skips Models 2, 4 and 5, which need them.
 
 ## Event dates
 
@@ -81,6 +103,20 @@ and RIC list; anyone with Workspace access regenerates the file. Without it,
 |---|---|---|
 | Argentina | 2023-12-13 | Official devaluation of the peso |
 | Argentina | 2025-04-14 | Easing of FX controls for individuals |
+| Ukraine | 2022-07-21 | Official devaluation and reset of the fixed rate |
+| Ukraine | 2023-10-03 | Move from a fixed rate to managed flexibility |
+
+## Inference choices
+
+Set in `R/00_config.R`. Full-sample daily regressions use Newey-West (country)
+or Driscoll-Kraay (pooled, country fixed effects) standard errors with
+`NW_LAG_DAILY = 30` lags, longer than the automatic rule because the premium is
+near a unit root. Event windows (`ITS_WINDOW = 60` days each side) use the
+automatic Newey-West bandwidth plus placebo p-values from pseudo-events every
+`PLACEBO_STEP = 7` days. h-day predictive regressions use h lags.
+
+Packages used by the models (`sandwich`, `tseries`, `ggplot2`, `data.table`,
+`here`) are already pinned in `renv.lock`; no new packages were added.
 
 ## Coding standards
 

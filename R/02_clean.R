@@ -68,6 +68,9 @@ if (!is.null(ref)) {
   extra <- intersect(c("fwd1m", "parallel"), names(ref))
   panel <- merge(panel, ref[, c("date", "iso3", extra), with = FALSE],
                  by = c("date", "iso3"), all.x = TRUE)
+  # Flag days with an actual CCL quote (Argentine trading days) before the
+  # carry-forward, so models of daily CCL changes can use quoted days only.
+  if ("parallel" %in% extra) panel[, ccl_quoted := !is.na(parallel)]
   panel[, (extra) := lapply(.SD, nafill, type = "locf"), by = iso3,
         .SDcols = extra]
   if ("fwd1m" %in% extra) {
