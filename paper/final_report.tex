@@ -1,0 +1,402 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb}
+\usepackage[T1]{fontenc}
+\usepackage{tgpagella}
+% Math Font
+\usepackage{euler}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{array}
+\usepackage{natbib}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=black
+}
+\topmargin 0pt
+\advance \topmargin by -\headheight
+\advance \topmargin by -\headsep
+\textheight 8.9in
+\oddsidemargin 0pt
+\evensidemargin \oddsidemargin
+\marginparwidth 0.5in
+\textwidth 6.5in
+\parindent 0in
+\parskip 1.5ex
+\captionsetup{font=small, labelfont=bf}
+
+% Every estimate and data statistic quoted in the text comes from these files,
+% which the R pipeline writes (Rscript run_all.R). The only numbers typed by
+% hand are the replication medians (from the stat5200_replication repository),
+% "under 0.01" in the abstract, and the market closing-time gaps (hours).
+\input{../output/tables/macros_04.tex}
+\input{../output/tables/macros_05.tex}
+\input{../output/tables/macros_06.tex}
+\input{../output/tables/macros_07.tex}
+\input{../output/tables/macros_08.tex}
+\input{../output/tables/eda_macros.tex}
+
+% Two-line header cell, used by the generated tables.
+\newcommand{\hd}[2]{\begin{tabular}[b]{@{}c@{}}#1\\#2\end{tabular}}
+\newcommand{\repo}{\url{https://github.com/apatani31/stat5200}}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\Large The Stablecoin Dollar Premium in Emerging Markets}\\[0.3em]
+    STAT 5200: Applied Econometrics I, Final Project\\
+    The Wharton School, University of Pennsylvania\\
+    Ahan Patani \quad|\quad Repository: \repo\\
+    December 2026\\
+    \noindent\rule{8cm}{0.4pt}
+\end{center}
+
+\begin{abstract}
+\noindent Where residents cannot buy dollars at the official exchange rate, they buy them on crypto exchanges, where the USD stablecoin Tether (USDT) trades directly against the local currency. I measure the resulting stablecoin dollar premium, the log gap between the USDT price of a dollar and the official rate, daily for Argentina, Turkey, Brazil and Ukraine from 2021 to 2026. The premium averages \ARGmean{} log points in Argentina and \UKRmean{} in Ukraine, but under 0.01 in Brazil and Turkey, and where it is large it is close to a unit root. In Argentina about \ARGdecx{} log points of it are a premium for access itself rather than expected depreciation priced by the forward market. Official devaluations close the gap almost one for one: Argentina's December 2023 devaluation cut the premium by \ARGdevjumpabs{} log points, while the stablecoin price barely moved. The premium predicts official depreciation mainly through these discrete events. It carries the same information as the IMF's Bitcoin-based premium in Argentina (slope \ARGbtcb{}) but only part of it in Ukraine, and it leads Argentina's legal parallel rate (CCL) in price discovery.
+\end{abstract}
+
+%=============================================================================
+\section{Introduction}
+%=============================================================================
+
+When a government restricts access to foreign currency, the restriction does not remove the demand; it moves it to another market and prices it. For decades that market was the informal parallel (``blue'') market, and the gap between the parallel and official rates has been read as a measure of excess demand for dollars and of the pressure on a peg \citep{kiguel1995, reinhart2004}. A newer version of this market runs on crypto exchanges. Residents can buy a dollar stablecoin such as Tether (USDT) with local currency on an exchange, hold it, or send it abroad, without going through a bank and without being subject to purchase limits.
+
+\citet{gvlrr2023} show that a sizeable share of Bitcoin transactions are cross-border and behave like capital flight. \citet{gvlks2024}, the paper I replicated for this course, model crypto exchanges as a marketplace in which residents without access to official foreign exchange buy it from residents who have access, at a premium. Using the local-currency price of Bitcoin relative to its US dollar price, the IMF builds a ``crypto-based parallel exchange rate'' and documents that its premium over the official rate is near zero in countries with open financial accounts and large and persistent where controls bind. My replication (\url{https://github.com/apatani31/stat5200_replication}) reproduces those two findings from the IMF's public monthly data: the median Bitcoin premium over 2019 to mid-2023 is 78\% in Argentina and 27\% in Nigeria, against under 1\% in Brazil and Mexico. Related work shows that crypto prices differ persistently across countries when capital controls limit arbitrage \citep{makarov2020}, and that USDT itself holds its dollar peg tightly through arbitrage with its issuer \citep{lyons2023}.
+
+This project adds to that literature in four ways. First, it measures the premium with USDT rather than Bitcoin. A stablecoin is itself a dollar claim, so its local price is a direct quote for dollars and does not depend on Bitcoin's own volatile price or on matching the timing of two Bitcoin trades. Second, it uses daily data from the Binance order book, where the IMF series is monthly. Third, it separates the premium into expected depreciation of the official rate, priced in the 1-month forward or non-deliverable forward (NDF) market, and a residual premium for access itself. Fourth, it tests how the premium responds to specific devaluations and changes in FX controls, whether it forecasts official depreciation, and whether it carries the same information as the IMF Bitcoin premium and as Argentina's legal parallel rate, the \emph{contado con liquidaci\'on} (CCL) rate.
+
+The questions are those of my proposal: how large and persistent is the stablecoin dollar premium, how does it respond to official devaluations and to the tightening or easing of FX controls, and does it carry the same information as Bitcoin-based premia? Section~\ref{sec:data} describes the data, Section~\ref{sec:models} the five models, Section~\ref{sec:results} the estimates, and Section~\ref{sec:conclusion} concludes and discusses limitations.
+
+%=============================================================================
+\section{Data}\label{sec:data}
+%=============================================================================
+
+\textbf{Sources.} The panel covers four emerging markets with a USDT spot pair on Binance: Argentina (ARS), Turkey (TRY), Brazil (BRL) and Ukraine (UAH). Daily USDT prices are the closing prices of Binance's USDT/local-currency spot pairs, from Binance's public bulk data \citep{binance}. Official spot rates, 1-month forward or NDF outright rates and Argentina's CCL rate come from LSEG (Refinitiv) Workspace \citep{lseg}; this data is licensed, so the repository contains the script and instrument codes (RICs) that pull it rather than the data. The IMF's Crypto-based Parallel Exchange Rates dataset (WP-CPER, version 6.0.0; \citealp{imfcper}) provides the monthly Bitcoin premium; it ends in October 2025 and does not cover Turkey. All data were retrieved on 26 October 2026. The sample runs from January 2021 to September 2026. Binance lists USDT/ARS only from \ARGstart, so Argentina's series is shorter; the panel has \Ncountrydays{} country-days.
+
+\textbf{Variables.} For country $i$ on day $t$, with $P^{\text{USDT}}_{it}$ the local-currency price of one USDT and $S_{it}$ the official local-currency price of one US dollar,
+\begin{equation}
+p_{it} = \log\!\left(P^{\text{USDT}}_{it} / S_{it}\right)
+\end{equation}
+is the stablecoin dollar premium. Because USDT trades within a fraction of a cent of one dollar \citep{lyons2023}, $p_{it}$ is the log price of a dollar bought through the stablecoin market relative to the official price. The other variables are forward-implied expected depreciation $e_{it} = \log(F^{1M}_{it}/S_{it})$, the official depreciation $s_{i,t+h}-s_{it}$ with $s=\log S$, Argentina's CCL gap $g_t = \log(\text{CCL}_t/S_t)$, and the IMF Bitcoin premium converted to log points, $p^{BTC}_{im} = \log(1 + \text{premium}_{im}/100)$, for month $m$.
+
+\textbf{Cleaning.} All rules are applied in code to untouched raw files and documented in the repository README. USDT trades every day while official markets close on weekends and holidays, so official rates are carried forward from the last quote. Two Argentine series (the NDF and CCL) contain bad ticks; values that deviate by more than \Outlierthresh{} log points from their centred \Outlierwindow-trading-day rolling median are set to missing (\Noutliers{} values). Ukraine's NDF is excluded from 24 February 2022 to 2 October 2023: under the National Bank of Ukraine's wartime fixed rate, quotes alternate between two levels about 11\% apart and are not a usable price. Brazil, with an open capital account and no binding FX restrictions, serves as a benchmark where the premium should be near zero.
+
+\textbf{Descriptive statistics.} Table~\ref{tab:desc} and Figure~\ref{fig:premium} summarise the data. The premium is large only where access to dollars is restricted. In Argentina it peaked above one log point (the stablecoin dollar cost more than three times the official one) in the weeks before the December 2023 devaluation. In Ukraine it rose after the February 2022 invasion and the fixing of the official rate, and again in late 2023. Brazil's and Turkey's premia are noise around zero, apart from short Turkish spikes during the lira crisis of December 2021 and around the May 2023 elections.
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Descriptive statistics}\label{tab:desc}
+\input{../output/tables/desc_stats_table1.tex}
+\par\medskip
+\begin{minipage}{0.95\textwidth}\footnotesize
+Daily means with standard deviations in parentheses, in log points. $N$ is the number of days with a USDT premium. The IMF Bitcoin premium is monthly and is summarised over the months with USDT data up to the end of WP-CPER in October 2025 (\ARGnbtc{} months for Argentina from April 2023; \BRAnbtc{} for Brazil and \UKRnbtc{} for Ukraine from January 2021); ``Corr.\ w/ BTC'' is the correlation of monthly means over those months. Table~\ref{tab:m5a} drops months with fewer than \Mindaysmonth{} days of USDT data, so its Argentine sample is one month shorter. AR(1) is the first-order autocorrelation of the daily USDT premium. The 1M expected depreciation for Ukraine excludes the 2022--23 fixed-rate period. Source: \texttt{R/03\_descriptives.R}.
+\end{minipage}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{../output/figures/usdt_premium_by_country.pdf}
+\caption{Daily USDT premium $p_{it}=\log(P^{\text{USDT}}_{it}/S_{it})$ by country. Dotted lines mark the policy events of Section~\ref{sec:events}. Note the different vertical scales.}\label{fig:premium}
+\end{figure}
+
+%=============================================================================
+\section{Models}\label{sec:models}
+%=============================================================================
+
+Each research question maps to one model. All are linear and estimated by OLS; the difficult part is inference, because the premium is extremely persistent. Full-sample daily regressions use Newey--West standard errors with \Nwlag{} lags (one month, longer than the automatic rule because the premium's autocorrelation decays slowly), and pooled regressions use Driscoll--Kraay standard errors with the same bandwidth, which are robust to correlation across countries on the same day \citep{neweywest1987, driscoll1998}. With only four countries, clustering by country is not an option. All estimation is in R \citep{rcore}, with \texttt{sandwich} for the covariance estimators \citep{zeileis2020}, \texttt{tseries} for the unit-root and cointegration tests \citep{tseries}, and \texttt{data.table}, \texttt{ggplot2}, \texttt{here} and \texttt{quantmod} for data handling, figures, paths and the Yahoo Finance download \citep{datatable, ggplot2, here, quantmod}.
+
+\textbf{Model 1: size and persistence.} For each country I estimate the mean premium, $p_{it} = \mu_i + u_{it}$, with a Newey--West standard error, and the AR(1) coefficient $\rho_i$ from $p_{it} = c_i + \rho_i p_{i,t-1} + \varepsilon_{it}$ using consecutive days only. The half-life of a shock is $\log(0.5)/\log\rho_i$ days. An augmented Dickey--Fuller (ADF) test (null: unit root; \citealp{dickey1979, said1984}) and a KPSS test (null: stationarity; \citealp{kpss1992}) indicate whether the premium is better treated as stationary or integrated, which decides whether the later models can be run in levels.
+
+\textbf{Model 2: expected depreciation versus access.} If buying USDT were only a way to get dollars earlier than through the official channel, the premium would equal the depreciation of the official rate expected over that delay. The forward rate prices that expectation, so I estimate
+\begin{equation}\label{eq:decomp}
+p_{it} = a_i + b\, e_{it} + u_{it}.
+\end{equation}
+Under the pure-timing view $a_i=0$ and $b$ is near one (exactly one if the access delay is one month). A positive $a_i$, or a positive mean of $p_{it}-e_{it}$, is a premium for access itself: what residents pay because they cannot buy at the official rate at any horizon. I estimate \eqref{eq:decomp} by country and pooled with country fixed effects, and in first differences as a check against spurious regression between two persistent series.
+
+\textbf{Model 3: devaluations and FX-control events.}\label{sec:events} I study four events: Argentina's official devaluation of 13 December 2023 and its easing of FX controls for individuals on 14 April 2025, and Ukraine's devaluation and reset of the fixed rate on 21 July 2022 and its move from a fixed rate to managed flexibility on 3 October 2023. For each event date $t_0$ I fit an interrupted time series on the \Itswindow{} days on either side,
+\begin{equation}\label{eq:its}
+p_t = \alpha + \gamma (t-t_0) + \delta D_t + \kappa D_t (t-t_0) + u_t, \qquad D_t = \mathbf{1}\{t \ge t_0\},
+\end{equation}
+where $\delta$ is the jump in the premium at the event and $\kappa$ the change in its trend. The identifying assumption is that, without the event, the premium would have continued on its pre-event linear trend, so that nothing else changed discontinuously on that day. Newey--West standard errors from a short window can be unreliable when the error is this persistent, so I add a placebo (randomisation) test: I re-estimate \eqref{eq:its} at pseudo-event dates every \Placebostep{} days in the same country, at least \Placebogap{} days from any real event, and report the share of placebo jumps at least as large in absolute value as the actual one.
+
+\textbf{Model 4: does the premium predict depreciation?} If the premium measures pressure on the official rate, it should forecast official depreciation. With $h$ days ahead,
+\begin{equation}\label{eq:pred}
+s_{i,t+h} - s_{it} = a_i + b\, p_{it} + c\, e_{it} + u_{i,t+h}, \qquad h \in \{\Hshort, \Hlong\}.
+\end{equation}
+If the official rate closes the whole gap within $h$ days, $b=1$. Including $e_{it}$ asks whether the premium predicts depreciation that the forward market does not already price. Overlapping $h$-day changes create MA($h-1$) errors, so the Newey--West and Driscoll--Kraay bandwidth is $h$. Because a few large devaluations could drive the result, I re-estimate after dropping every observation whose horizon spans a devaluation in Model 3.
+
+\textbf{Model 5: the same information as other premia?} (a) Monthly, for the three countries in WP-CPER, I regress the mean USDT premium on the IMF Bitcoin premium, $p_{im} = a + b\,p^{BTC}_{im} + u_{im}$, and test $a=0, b=1$ jointly (Newey--West, 3 lags); the same regression in monthly changes guards against two trending series looking alike. (b) For Argentina, both the USDT premium and the CCL gap are near unit root, so I test for cointegration \citep{engle1987} with the Phillips--Ouliaris test \citep{phillips1990} and estimate an error-correction model on Argentine trading days,
+\begin{equation}\label{eq:ecm}
+\begin{aligned}
+\Delta p_t &= a_1 + \lambda_1 z_{t-1} + \phi_{11}\Delta p_{t-1} + \phi_{12}\Delta g_{t-1} + \varepsilon_{1t},\\
+\Delta g_t &= a_2 + \lambda_2 z_{t-1} + \phi_{21}\Delta p_{t-1} + \phi_{22}\Delta g_{t-1} + \varepsilon_{2t},
+\end{aligned}
+\qquad z_t = p_t - \hat c - \hat\theta g_t.
+\end{equation}
+A significant $\lambda_2>0$ means the CCL gap moves to close deviations from the USDT premium, and $\lambda_1<0$ the reverse. The market that does less of the adjusting leads price discovery; I report the share $|\lambda_2|/(|\lambda_1|+|\lambda_2|)$ attributable to USDT, the permanent-component share of \citet{gonzalo1995}; \citet{hasbrouck1995}'s information share is a related measure that also uses the residual covariance. Binance's daily close is at midnight UTC, about four hours after the Buenos Aires close, which would mechanically make USDT look like the leader. I therefore re-estimate with Binance's opening price, observed about twenty hours \emph{before} the CCL close.
+
+%=============================================================================
+\section{Results}\label{sec:results}
+%=============================================================================
+
+{\sloppy The R code that produces every table and figure is in \texttt{R/04\_persistence.R} to \texttt{R/08\_comparison.R} of the repository \repo; \texttt{Rscript run\_all.R} reruns the whole pipeline from the raw data. In all tables, standard errors are in parentheses and $^{*}$, $^{**}$, $^{***}$ denote significance at 10\%, 5\% and 1\%.\par}
+
+\subsection{Size and persistence (Model 1)}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Model 1: size and persistence of the daily USDT premium}\label{tab:m1}
+\input{../output/tables/model1_persistence.tex}
+\par\medskip
+\begin{minipage}{0.95\textwidth}\footnotesize
+Mean premium in log points with Newey--West (\Nwlag{} lags) standard errors. Half-life $=\log 0.5/\log\hat\rho$. ADF: null of a unit root; KPSS: null of level stationarity; $\Delta p$ is the daily change. $p$-values outside the tabulated range are shown as bounds.
+\end{minipage}
+\end{table}
+
+Table~\ref{tab:m1} confirms the replication's central pattern in daily stablecoin data. The premium averages \ARGmean{} log points in Argentina and \UKRmean{} in Ukraine. Brazil's mean of \BRAmean{} is statistically different from zero but economically negligible; it is about the size of an exchange's bid--ask spread and fees. Turkey's is similar. The two restricted countries also have far more persistent premia: Argentina's AR(1) coefficient of \ARGrho{} implies a half-life of about \ARGhl{} days, and Ukraine's (\UKRrho) about \UKRhl{} days, against a few days in Turkey and Brazil. For Argentina and Ukraine the ADF test does not reject a unit root ($p=\ARGadf$ and $\UKRadf$), while all changes are clearly stationary. The KPSS test rejects stationarity everywhere, which in Brazil and Turkey reflects slow drift in a very small premium rather than a unit root. The premium in restricted countries is best treated as close to integrated: shocks to the price of access last for months, consistent with restrictions that persist until a policy change removes them. This motivates the first-difference checks, cointegration methods and placebo inference below.
+
+\subsection{Expected depreciation versus access (Model 2)}
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{5pt}
+\caption{Model 2: USDT premium on forward-implied expected depreciation}\label{tab:m2}
+\input{../output/tables/model2_decomposition.tex}
+\par\medskip
+\begin{minipage}{0.95\textwidth}\footnotesize
+Dependent variable: $p_{it}$ (levels) or $\Delta p_{it}$ (last column). $e_{it}=\log(F^{1M}_{it}/S_{it})$. Country regressions: Newey--West (\Nwlag{} lags); pooled: country fixed effects, Driscoll--Kraay (\Nwlag{} lags). ``Mean of $p-e$'' imposes $b=1$ and is the premium net of one month of expected depreciation. Ukraine excludes the 2022--23 fixed-rate period, when its NDF is unusable.
+\end{minipage}
+\end{table}
+
+Table~\ref{tab:m2} shows that expected depreciation explains part of the premium but not all of it. In Argentina the slope is \ARGdecb{} (SE \ARGdecbse), not significantly different from one ($p=\ARGdecbonep$), but the intercept is \ARGdeca{} and the premium exceeds one month of expected depreciation by \ARGdecx{} log points on average. That is a premium of roughly \ARGdecxpct\% for access itself, paid on top of the depreciation that the NDF market already expects: Argentines paid for the ability to hold and move dollars, not only to buy them a month early. The pooled slope (\POOLdecb) is driven by Argentina's large swings, and in first differences it is \POOLFDdecb{} and not significantly different from one ($p=\POOLFDdecbonep$), so the link is not an artefact of two trending series.
+
+In Ukraine the net access premium is smaller, \UKRdecx{} log points, and the slope of \UKRdecb{} is not economically meaningful: outside the fixed-rate period Ukraine's forward-implied depreciation barely varies (its standard deviation is \UKRsde), so small movements in it are matched with large movements in the premium. In Brazil the premium is unrelated to expected depreciation and its mean net of it is zero, as expected without restrictions. Turkey's mean of $p-e$ is negative because its forward embeds the large interest-rate differential, which the spot-to-spot USDT premium does not.
+
+\subsection{Devaluations and FX-control events (Model 3)}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Model 3: interrupted time series around policy events}\label{tab:m3}
+\input{../output/tables/model3_events.tex}
+\par\medskip
+\begin{minipage}{0.95\textwidth}\footnotesize
+Equation~\eqref{eq:its} estimated on $\pm$\Itswindow{} days around each event; Newey--West standard errors (automatic bandwidth, \citealp{neweywest1994}). $\Delta s$ is the log change in the official rate from the day before the event to the event day. Trend coefficients are per day $\times 10^3$. Placebo $p$: share of pseudo-event jumps in the same country, every \Placebostep{} days and at least \Placebogap{} days from real events, with absolute value at least that of the actual jump.
+\end{minipage}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{../output/figures/fig_events.pdf}
+\caption{Daily USDT premium (dots) and the fitted segments of equation~\eqref{eq:its} (lines) around each event.}\label{fig:events}
+\end{figure}
+
+Both devaluations sharply reduced the premium (Table~\ref{tab:m3}, Figure~\ref{fig:events}). On 13 December 2023 Argentina's official rate rose by \ARGdevsjump{} log points and the premium fell by \ARGdevjumpabs{} (SE \ARGdevjumpse). The ratio of the two, \ARGdevabsorb, means the official rate jumped almost exactly to where the stablecoin market already priced the dollar, and the USDT price itself hardly moved. No placebo date in Argentina produces a jump of that size (placebo $p=\ARGdevplac$ over \ARGdevnplac{} dates). The premium did not disappear: its trend turned up by about \ARGdevslopemonth{} log points a month relative to before (Figure~\ref{fig:events}) as the official rate was again held on a slow crawl, and it stayed positive until restrictions were eased. Ukraine's devaluation of July 2022 shows the same pattern with a smaller pass-through: the official rate rose by \UKRdevsjump{} log points and the premium fell by \UKRdevjumpabs, so \UKRdevabsorb{} of the devaluation closed the gap.
+
+The two FX-control events differ. When Argentina lifted most restrictions on individuals in April 2025, the premium fell by \ARGctljumpabs{} log points (placebo $p=\ARGctlplac$), from a mean of \ARGctlpre{} in the \Itswindow{} days before to \ARGctlpost{} after, and kept falling. Its pre-event trend was rising, so the drop is not a continuation of an existing decline. Easing access, not only devaluing, removes the premium. Ukraine's move to managed flexibility in October 2023, by contrast, has a statistically significant but tiny jump (\UKRctljump) that is entirely ordinary by the placebo standard ($p=\UKRctlplac$); the premium simply continued rising. This regime change made the official rate more flexible but did not loosen the wartime restrictions on buying and moving dollars, and the stablecoin market did not treat it as an easing.
+
+\subsection{Predicting official depreciation (Model 4)}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Model 4: future official depreciation on the premium}\label{tab:m4}
+\input{../output/tables/model4_predictive.tex}
+\par\medskip
+\begin{minipage}{0.95\textwidth}\footnotesize
+Dependent variable: $s_{i,t+h}-s_{it}$, the log official depreciation over the next $h$ calendar days. Country regressions: Newey--West with $h$ lags; pooled: country fixed effects, Driscoll--Kraay with $h$ lags. ``excl.\ devaluation'' drops observations whose horizon includes a devaluation in Table~\ref{tab:m3}. Ukraine's ``$p$ and $e$'' sample excludes the fixed-rate period, which contains its devaluation.
+\end{minipage}
+\end{table}
+
+The premium predicts official depreciation, but mostly through discrete devaluations (Table~\ref{tab:m4}). On its own, a one-log-point premium predicts \POOLplongb{} log points of depreciation over the next \Hlong{} days in the pool (SE \POOLplongbse), and \ARGplongb{} in Argentina. Holding the forward constant, the Argentine coefficient is still \ARGpelongb{} at \Hlong{} days: the stablecoin market priced devaluation risk that the NDF market, which settles at the official rate, did not. But once the horizons that include the December 2023 devaluation are dropped, the coefficient falls to \ARGpexlongb{} (SE \ARGpexlongbse) and becomes insignificant, while the forward remains a significant predictor. The same is true for Ukraine without its July 2022 devaluation (\UKRpxlongb{}, SE \UKRpxlongbse). At the \Hshort-day horizon, the premium adds no positive predictive power once the forward is included. The premium is therefore best read as a measure of the size of a pending adjustment, which is resolved in a jump at a date the market cannot predict well, rather than as a smooth forecast of crawling depreciation. Turkey is the exception, with a significant coefficient of \TURpelongb{} at \Hlong{} days after controlling for the forward. Turkey's lira had no discrete devaluation but several sharp episodes of depreciation, and the small premia during those episodes anticipated more of them.
+
+\subsection{Comparison with the Bitcoin premium and the CCL rate (Model 5)}
+
+\begin{table}[H]
+\centering\small
+\caption{Model 5(a): USDT premium on the IMF Bitcoin premium (monthly)}\label{tab:m5a}
+\input{../output/tables/model5_btc.tex}
+\par\medskip
+\begin{minipage}{0.95\textwidth}\footnotesize
+Monthly means of the USDT premium on the IMF WP-CPER Bitcoin premium, in log points, using months with at least \Mindaysmonth{} days of USDT data; Newey--West (3 lags).
+\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Model 5(b): USDT premium and CCL gap, Argentina (daily)}\label{tab:m5b}
+\input{../output/tables/model5_ecm.tex}
+\par\medskip
+\begin{minipage}{0.95\textwidth}\footnotesize
+Argentine trading days with a CCL quote. Error-correction model~\eqref{eq:ecm} with \Ecmlags{} lag of each difference; Newey--West (automatic bandwidth, \citealp{neweywest1994}). The Phillips--Ouliaris test \citep{phillips1990} has a null of no cointegration. Share of price discovery $=|\lambda_2|/(|\lambda_1|+|\lambda_2|)$ \citep{gonzalo1995}. Binance's close is at midnight UTC, after the CCL close; its open is at the previous midnight, before it.
+\end{minipage}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{../output/figures/fig_comparison.pdf}
+\caption{USDT premium against Argentina's CCL gap (daily) and the IMF Bitcoin premium (monthly).}\label{fig:comparison}
+\end{figure}
+
+In Argentina the USDT and Bitcoin premia are effectively the same measure (Table~\ref{tab:m5a}, Figure~\ref{fig:comparison}). The slope is \ARGbtcb{} with an intercept of zero, and monthly changes have a slope of \ARGbtcbd{} with an $R^2$ of \ARGbtcrsqd. The Wald test rejects $a=0, b=1$ ($p=\ARGbtcwaldp$) only because the slope is estimated very precisely (SE \ARGbtcbse); the average absolute gap between the two series is \ARGbtcmad{} log points. In Ukraine the relationship is much weaker: a slope of \UKRbtcb{}, a positive intercept, and almost no co-movement in monthly changes ($R^2=\UKRbtcrsqd$). The series diverge most in early 2024, when the USDT premium rose to its sample high while the Bitcoin premium stayed well below it (Figure~\ref{fig:comparison}). The IMF Bitcoin indicator, which is built from thin local Bitcoin trading and monthly averaging, is a good proxy for the stablecoin premium where premia are very large and therefore dominate noise, but not where they are moderate. In Brazil both are noise around zero and are uncorrelated.
+
+The CCL comparison (Table~\ref{tab:m5b}) shows that the stablecoin market is not only a mirror of Argentina's legal parallel market. The two premia are cointegrated with a long-run slope of \ecmclosetheta, almost exactly one. In the error-correction model the CCL gap adjusts toward the USDT premium ($\lambda_2=\ecmcloselccl$, SE \ecmcloselcclse), while the USDT premium does not adjust toward the CCL gap ($\lambda_1=\ecmcloselusdt$). With Binance's opening price, which is observed twenty hours before the CCL close and so cannot benefit from later news, both markets adjust ($\lambda_1=\ecmopenlusdt$, $\lambda_2=\ecmopenlccl$), but the CCL still does more of it. The USDT share of price discovery is \ecmopenshare{} under the conservative timing and \ecmcloseshare{} under the other. The stablecoin market, which trades around the clock and without the access requirements of the securities trades behind the CCL, incorporates information about the value of the peso at least as quickly as the established parallel market.
+
+%=============================================================================
+\section{Conclusions and limitations}\label{sec:conclusion}
+%=============================================================================
+
+The stablecoin dollar premium behaves as the replication paper's theory predicts, and adds detail to it. It is near zero where dollars can be bought freely and large and close to a unit root where they cannot. In Argentina most of it is a premium for access itself rather than expected depreciation. It falls almost one for one when the official rate is devalued to its level, and falls when controls on individuals are eased, but not when the exchange-rate regime changes without easing access. Its forecasting power for official depreciation comes from those discrete adjustments. In Argentina the USDT premium contains the same information as the IMF's Bitcoin premium and leads the CCL rate; in Ukraine the Bitcoin indicator captures only part of it. For policymakers and the IMF, a daily stablecoin premium is a timelier and cleaner gauge of excess demand for dollars than a monthly Bitcoin-based measure, especially in countries with moderate restrictions.
+
+The study has several limitations.
+\begin{itemize}
+\item \textbf{Few countries and events.} Only four countries have liquid USDT spot pairs on Binance, and two of them (Brazil and Turkey) have little premium to explain. The event results rest on four events, the Argentine USDT series starts in April 2023, and the predictive results depend on two devaluations. The findings describe these episodes, not a general elasticity.
+\item \textbf{Identification of event effects.} Governments devalue when pressure is highest, so the timing of events is endogenous. The interrupted time series identifies a discontinuity at the event date under the assumption that nothing else changed that day; it cannot separate the policy from news that came with it (Argentina's December 2023 package also included fiscal measures), and anticipation before the event biases the jump toward zero. Ukraine's results are also affected by the war.
+\item \textbf{Inference with near-unit-root data.} Newey--West and Driscoll--Kraay standard errors can understate uncertainty when the error is this persistent, which is why I report first differences, cointegration tests and placebo $p$-values. The placebo dates are themselves autocorrelated and partly overlapping, so they are not independent draws.
+\item \textbf{Measurement.} The premium uses one exchange and its daily close. Binance spot prices may differ from peer-to-peer prices, where much retail volume trades, and the official rate is carried over weekends while USDT trades, which adds noise to weekend premia. The premium also assumes USDT is worth one dollar; its rare depegs are small relative to the premia studied here. Binance's closing time differs from the official and CCL markets, which I address for the CCL but not for the official rate. The forward-based decomposition treats the NDF as an unbiased expectation and ignores risk premia, and Turkey's forward includes a large interest differential.
+\item \textbf{Data access.} The LSEG data cannot be redistributed. The repository provides the pull script and RIC list; without a licence, the pipeline falls back to Yahoo Finance official rates \citep{yahoo} and skips the forward and CCL models.
+\end{itemize}
+
+Natural extensions are adding peer-to-peer prices and more countries as stablecoin pairs are listed (Nigeria and Egypt are obvious candidates), and using intraday data to time price discovery precisely.
+
+\begin{thebibliography}{99}\small
+
+\bibitem[Barrett et~al.(2026)]{datatable}
+Barrett, T., Dowle, M., Srinivasan, A., Gorecki, J., Chirico, M., Hocking, T., Schwendinger, B., and Krylov, I. (2026).
+\newblock \emph{data.table: Extension of `data.frame'}.
+\newblock R package version 1.18.6.1, \url{https://CRAN.R-project.org/package=data.table}.
+
+\bibitem[Binance(2026)]{binance}
+Binance (2026).
+\newblock Binance public data: spot klines, daily, USDTARS, USDTTRY, USDTBRL and USDTUAH.
+\newblock \url{https://data.binance.vision}, retrieved 26 October 2026.
+
+\bibitem[Dickey and Fuller(1979)]{dickey1979}
+Dickey, D.~A. and Fuller, W.~A. (1979).
+\newblock Distribution of the estimators for autoregressive time series with a unit root.
+\newblock \emph{Journal of the American Statistical Association}, 74(366):427--431.
+
+\bibitem[Driscoll and Kraay(1998)]{driscoll1998}
+Driscoll, J.~C. and Kraay, A.~C. (1998).
+\newblock Consistent covariance matrix estimation with spatially dependent panel data.
+\newblock \emph{Review of Economics and Statistics}, 80(4):549--560.
+
+\bibitem[Engle and Granger(1987)]{engle1987}
+Engle, R.~F. and Granger, C.~W.~J. (1987).
+\newblock Co-integration and error correction: Representation, estimation, and testing.
+\newblock \emph{Econometrica}, 55(2):251--276.
+
+\bibitem[Gonzalo and Granger(1995)]{gonzalo1995}
+Gonzalo, J. and Granger, C. (1995).
+\newblock Estimation of common long-memory components in cointegrated systems.
+\newblock \emph{Journal of Business \& Economic Statistics}, 13(1):27--35.
+
+\bibitem[Graf von Luckner et~al.(2024)]{gvlks2024}
+Graf von Luckner, C., Koepke, R., and Sgherri, S. (2024).
+\newblock Crypto as a marketplace for capital flight.
+\newblock IMF Working Paper 24/133, International Monetary Fund.
+
+\bibitem[Graf von Luckner et~al.(2023)]{gvlrr2023}
+Graf von Luckner, C., Reinhart, C.~M., and Rogoff, K. (2023).
+\newblock Decrypting new age international capital flows.
+\newblock \emph{Journal of Monetary Economics}, 138:104--122.
+
+\bibitem[Hasbrouck(1995)]{hasbrouck1995}
+Hasbrouck, J. (1995).
+\newblock One security, many markets: Determining the contributions to price discovery.
+\newblock \emph{Journal of Finance}, 50(4):1175--1199.
+
+\bibitem[International Monetary Fund(2026)]{imfcper}
+International Monetary Fund (2026).
+\newblock Crypto-based Parallel Exchange Rates (WP-CPER), dataset version 6.0.0.
+\newblock \url{https://data.imf.org/en/datasets/IMF.STA:WPCPER}, retrieved 26 October 2026. Dataset of \citet{gvlks2024}.
+
+\bibitem[Kiguel and O'Connell(1995)]{kiguel1995}
+Kiguel, M. and O'Connell, S.~A. (1995).
+\newblock Parallel exchange rates in developing countries.
+\newblock \emph{World Bank Research Observer}, 10(1):21--52.
+
+\bibitem[Kwiatkowski et~al.(1992)]{kpss1992}
+Kwiatkowski, D., Phillips, P.~C.~B., Schmidt, P., and Shin, Y. (1992).
+\newblock Testing the null hypothesis of stationarity against the alternative of a unit root.
+\newblock \emph{Journal of Econometrics}, 54(1--3):159--178.
+
+\bibitem[LSEG(2026)]{lseg}
+LSEG Data \& Analytics (2026).
+\newblock LSEG Workspace: official spot rates, 1-month forward and NDF outrights, and the Argentine CCL rate (RICs in \texttt{data/refinitiv\_rics.csv}).
+\newblock Licensed data, retrieved 26 October 2026 with the \texttt{lseg-data} Python library, version 2.1.1.
+
+\bibitem[Lyons and Viswanath-Natraj(2023)]{lyons2023}
+Lyons, R.~K. and Viswanath-Natraj, G. (2023).
+\newblock What keeps stablecoins stable?
+\newblock \emph{Journal of International Money and Finance}, 131:102777.
+
+\bibitem[Makarov and Schoar(2020)]{makarov2020}
+Makarov, I. and Schoar, A. (2020).
+\newblock Trading and arbitrage in cryptocurrency markets.
+\newblock \emph{Journal of Financial Economics}, 135(2):293--319.
+
+\bibitem[M\"uller(2025)]{here}
+M\"uller, K. (2025).
+\newblock \emph{here: A Simpler Way to Find Your Files}.
+\newblock R package version 1.0.2, \url{https://CRAN.R-project.org/package=here}.
+
+\bibitem[Newey and West(1987)]{neweywest1987}
+Newey, W.~K. and West, K.~D. (1987).
+\newblock A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix.
+\newblock \emph{Econometrica}, 55(3):703--708.
+
+\bibitem[Newey and West(1994)]{neweywest1994}
+Newey, W.~K. and West, K.~D. (1994).
+\newblock Automatic lag selection in covariance matrix estimation.
+\newblock \emph{Review of Economic Studies}, 61(4):631--653.
+
+\bibitem[Phillips and Ouliaris(1990)]{phillips1990}
+Phillips, P.~C.~B. and Ouliaris, S. (1990).
+\newblock Asymptotic properties of residual based tests for cointegration.
+\newblock \emph{Econometrica}, 58(1):165--193.
+
+\bibitem[R Core Team(2025)]{rcore}
+R Core Team (2025).
+\newblock \emph{R: A Language and Environment for Statistical Computing}, version 4.5.2.
+\newblock R Foundation for Statistical Computing, Vienna, Austria. \url{https://www.R-project.org/}.
+
+\bibitem[Reinhart and Rogoff(2004)]{reinhart2004}
+Reinhart, C.~M. and Rogoff, K.~S. (2004).
+\newblock The modern history of exchange rate arrangements: A reinterpretation.
+\newblock \emph{Quarterly Journal of Economics}, 119(1):1--48.
+
+\bibitem[Ryan and Ulrich(2026)]{quantmod}
+Ryan, J.~A. and Ulrich, J.~M. (2026).
+\newblock \emph{quantmod: Quantitative Financial Modelling Framework}.
+\newblock R package version 0.4.29, \url{https://CRAN.R-project.org/package=quantmod}.
+
+\bibitem[Said and Dickey(1984)]{said1984}
+Said, S.~E. and Dickey, D.~A. (1984).
+\newblock Testing for unit roots in autoregressive-moving average models of unknown order.
+\newblock \emph{Biometrika}, 71(3):599--607.
+
+\bibitem[Trapletti and Hornik(2026)]{tseries}
+Trapletti, A. and Hornik, K. (2026).
+\newblock \emph{tseries: Time Series Analysis and Computational Finance}.
+\newblock R package version 0.10-63, \url{https://CRAN.R-project.org/package=tseries}.
+
+\bibitem[Wickham(2016)]{ggplot2}
+Wickham, H. (2016).
+\newblock \emph{ggplot2: Elegant Graphics for Data Analysis}.
+\newblock Springer-Verlag, New York.
+
+\bibitem[Yahoo Finance(2026)]{yahoo}
+Yahoo Finance (2026).
+\newblock Daily exchange rates ARS=X, TRY=X, BRL=X and UAH=X (fallback official rates only).
+\newblock \url{https://finance.yahoo.com}, retrieved 26 October 2026.
+
+\bibitem[Zeileis et~al.(2020)]{zeileis2020}
+Zeileis, A., K\"oll, S., and Graham, N. (2020).
+\newblock Various versatile variances: An object-oriented implementation of clustered covariances in R.
+\newblock \emph{Journal of Statistical Software}, 95(1):1--36.
+
+\end{thebibliography}
+
+\end{document}
