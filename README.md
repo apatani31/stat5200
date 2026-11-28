@@ -51,6 +51,7 @@ takes under a minute.
 | `R/06_events.R` | Model 3: interrupted time series around the events below, with placebo p-values |
 | `R/07_predictive.R` | Model 4: future official depreciation (30 and 90 days) on the premium and the forward |
 | `R/08_comparison.R` | Model 5: USDT vs IMF Bitcoin premium (monthly); cointegration and error-correction model with Argentina's CCL gap |
+| `fonts/` | TeX Gyre Pagella (OTF) for the figures, with its GUST Font License |
 | `replication/` | Placeholder; the replication of Graf von Luckner, Koepke and Sgherri (2024) is in https://github.com/apatani31/stat5200_replication |
 | `output/` | Generated tables and figures (never edited by hand) |
 | `paper/` | Final report (`final_report.tex`, `final_report.pdf`) |
@@ -116,7 +117,17 @@ automatic Newey-West bandwidth plus placebo p-values from pseudo-events every
 `PLACEBO_STEP = 7` days. h-day predictive regressions use h lags.
 
 Packages used by the models (`sandwich`, `tseries`, `ggplot2`, `data.table`,
-`here`) are already pinned in `renv.lock`; no new packages were added.
+`here`) and by the figures (`showtext`) are pinned in `renv.lock`.
+
+## Figure style
+
+All figures use one theme, `theme_paper()` in `R/functions.R`, with colours,
+font and sizes set in `R/00_config.R`, so they match the report: TeX Gyre
+Pagella text (the report's font, embedded from `fonts/` by `showtext`, so no
+system font install is needed), black for the USDT premium, a recessive grid,
+true minus signs, and a blue/red accent pair checked for colour-blind
+separation. Figures are saved at their printed width (5.525 in), so the
+9 pt text appears at 9 pt in the report.
 
 ## Coding standards
 

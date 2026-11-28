@@ -91,20 +91,22 @@ write_tabular(file.path(PATH_TABLES, "model3_events.tex"), "llp{2.8cm}cccccc",
               as.vector(rbind(body, body_se)))
 
 # ---- Figure: premium and fitted segments around each event --------------
-fits[, panel_lab := sprintf("%s, %s: %s", COUNTRY_NAMES[iso3],
+# Two-line panel titles (country and date, then event) so none is clipped.
+fits[, panel_lab := sprintf("%s, %s\n%s", COUNTRY_NAMES[iso3],
                             format(event, "%d %b %Y"), label)]
 # Panels in the order of EVENTS (country, then date), not alphabetically.
 fits[, panel_lab := factor(panel_lab, levels = unique(panel_lab[order(iso3, event)]))]
 p <- ggplot(fits, aes(tt, usdt_premium)) +
-  geom_point(size = 0.5, colour = "grey45") +
-  geom_line(aes(y = fitted, group = post), colour = "firebrick",
-            linewidth = 0.7) +
-  geom_vline(xintercept = 0, linetype = "dashed") +
+  geom_vline(xintercept = 0, colour = FIG_REF, linetype = "dotted",
+             linewidth = 0.4) +
+  geom_point(size = 0.45, colour = FIG_POINT) +
+  geom_line(aes(y = fitted, group = post), colour = FIG_RED, linewidth = 0.6) +
   facet_wrap(~ panel_lab, scales = "free_y", ncol = 2) +
-  labs(x = "Days relative to event",
-       y = "USDT premium, log(P / S)") +
-  theme_minimal(base_size = 9)
-ggsave(file.path(PATH_FIGURES, "fig_events.pdf"), p, width = 7, height = 5)
+  scale_x_continuous(labels = lab_num) +
+  scale_y_continuous(labels = lab_num) +
+  labs(x = "Days relative to event", y = "USDT premium (log points)") +
+  theme_paper()
+save_figure(p, file.path(PATH_FIGURES, "fig_events.pdf"), height = 3.9)
 
 # ---- Macros: \<ISO3><dev|ctl> + statistic, e.g. \ARGdevjump --------------
 mac <- macro_store()

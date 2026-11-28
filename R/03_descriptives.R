@@ -4,6 +4,7 @@
 # time-series figure of the USDT premium by country.
 
 source(here::here("R", "00_config.R"))
+source(here::here("R", "functions.R"))   # theme_paper(), save_figure()
 suppressPackageStartupMessages({
   library(ggplot2)
   library(tseries)   # adf.test
@@ -190,15 +191,21 @@ tex_compact <- c(sprintf("\\begin{tabular}{lr%scc}",
 writeLines(tex_compact, file.path(PATH_TABLES, "desc_stats_table1.tex"))
 
 # ---- Figure ----------------------------------------------------------------
-p <- ggplot(panel, aes(date, usdt_premium)) +
-  geom_line(linewidth = 0.3) +
-  geom_hline(yintercept = 0, linetype = "dashed") +
-  geom_vline(data = EVENTS, aes(xintercept = date), colour = "red",
-             linetype = "dotted") +
-  facet_wrap(~ iso3, scales = "free_y", ncol = 2) +
-  labs(x = NULL, y = "log(USDT price / official rate)") +
-  theme_minimal(base_size = 10)
-ggsave(file.path(PATH_FIGURES, "usdt_premium_by_country.pdf"), p,
-       width = 7, height = 4.5)
+# Panels in the order of COUNTRIES, titled with full names.
+fig <- copy(panel)[, country := factor(COUNTRY_NAMES[iso3],
+                                       levels = COUNTRY_NAMES[COUNTRIES$iso3])]
+ev <- copy(EVENTS)[, country := factor(COUNTRY_NAMES[iso3],
+                                       levels = levels(fig$country))]
+p <- ggplot(fig, aes(date, usdt_premium)) +
+  geom_hline(yintercept = 0, colour = FIG_REF, linewidth = 0.3) +
+  geom_vline(data = ev, aes(xintercept = date), colour = FIG_REF,
+             linetype = "dotted", linewidth = 0.4) +
+  geom_line(colour = FIG_INK, linewidth = 0.3) +
+  facet_wrap(~ country, scales = "free_y", ncol = 2) +
+  scale_y_continuous(labels = lab_num) +
+  labs(x = NULL, y = "USDT premium (log points)") +
+  theme_paper()
+save_figure(p, file.path(PATH_FIGURES, "usdt_premium_by_country.pdf"),
+            height = 3.4)
 
 print(desc)

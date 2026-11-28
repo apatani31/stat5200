@@ -183,16 +183,27 @@ lines_ccl <- melt(arg[, .(iso3 = "ARG", date, `USDT premium` = usdt_premium,
 lines_ccl[, panel := "Argentina: daily, vs CCL"]
 fig <- rbind(lines_ccl, lines_btc)
 fig[, panel := factor(panel, levels = unique(panel))]
+# Colour and line type both identify a series, so the figure also reads in
+# greyscale; the USDT premium is drawn last so it sits on top.
+fig[, series := factor(series, levels = c("CCL gap", "BTC premium (IMF)",
+                                          "USDT premium"))]
+setorder(fig, series)
+series_col <- c(`USDT premium` = FIG_INK, `CCL gap` = FIG_BLUE,
+                `BTC premium (IMF)` = FIG_RED)
+series_lty <- c(`USDT premium` = "solid", `CCL gap` = "22",
+                `BTC premium (IMF)` = "42")
 p <- ggplot(fig, aes(date, value, colour = series, linetype = series)) +
+  geom_hline(yintercept = 0, colour = FIG_REF, linewidth = 0.3) +
   geom_line(linewidth = 0.45) +
-  geom_hline(yintercept = 0, colour = "grey60") +
   facet_wrap(~ panel, scales = "free", ncol = 2) +
-  scale_colour_manual(values = c(`USDT premium` = "black",
-                                 `BTC premium (IMF)` = "firebrick",
-                                 `CCL gap` = "steelblue")) +
-  labs(x = NULL, y = "log points", colour = NULL, linetype = NULL) +
-  theme_minimal(base_size = 9) + theme(legend.position = "bottom")
-ggsave(file.path(PATH_FIGURES, "fig_comparison.pdf"), p, width = 7, height = 5)
+  scale_colour_manual(values = series_col,
+                      breaks = c("USDT premium", "CCL gap", "BTC premium (IMF)")) +
+  scale_linetype_manual(values = series_lty,
+                        breaks = c("USDT premium", "CCL gap", "BTC premium (IMF)")) +
+  scale_y_continuous(labels = lab_num) +
+  labs(x = NULL, y = "Premium (log points)", colour = NULL, linetype = NULL) +
+  theme_paper()
+save_figure(p, file.path(PATH_FIGURES, "fig_comparison.pdf"), height = 3.9)
 
 mac$add("Ecmlags", fmt_int(ECM_LAGS))
 mac$write(file.path(PATH_TABLES, "macros_08.tex"), "R/08_comparison.R")

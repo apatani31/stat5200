@@ -54,6 +54,51 @@ ar1_coef <- function(date, y) {
   coef(lm(y[keep] ~ y_lag[keep]))[[2]]
 }
 
+# ---- Figures ------------------------------------------------------------------
+# One look for every figure, matching the paper (settings in 00_config.R):
+# Pagella text, black data ink, recessive grid, panel titles above panels,
+# legend at the bottom.
+theme_paper <- function(base_size = FIG_BASE_SIZE) {
+  ggplot2::theme_bw(base_size = base_size, base_family = FIG_FONT) +
+    ggplot2::theme(
+      text             = ggplot2::element_text(colour = FIG_INK),
+      panel.border     = ggplot2::element_blank(),
+      panel.grid.major = ggplot2::element_line(colour = FIG_GRID, linewidth = 0.25),
+      panel.grid.minor = ggplot2::element_blank(),
+      axis.line        = ggplot2::element_line(colour = FIG_INK, linewidth = 0.3),
+      axis.ticks       = ggplot2::element_line(colour = FIG_INK, linewidth = 0.3),
+      axis.text        = ggplot2::element_text(colour = FIG_TEXT,
+                                               size = base_size - 1),
+      strip.background = ggplot2::element_blank(),
+      strip.text       = ggplot2::element_text(size = base_size, hjust = 0,
+                                               margin = ggplot2::margin(b = 3)),
+      panel.spacing    = ggplot2::unit(0.9, "lines"),
+      legend.position  = "bottom",
+      legend.key.width = ggplot2::unit(2.2, "lines"),
+      legend.margin    = ggplot2::margin(0, 0, 0, 0),
+      plot.margin      = ggplot2::margin(3, 6, 3, 3)
+    )
+}
+
+# Axis labels with a true minus sign (U+2212), as in the paper's text.
+lab_num <- scales::label_number(style_negative = "minus")
+
+# Save a ggplot at its printed width with the paper's font embedded. The
+# font comes from fonts/ (so no system install is needed) and is drawn by
+# showtext only while this figure is written.
+save_figure <- function(plot, file, height) {
+  if (!FIG_FONT %in% sysfonts::font_families()) {
+    sysfonts::font_add(FIG_FONT,
+                       regular = here::here("fonts", "texgyrepagella-regular.otf"),
+                       bold    = here::here("fonts", "texgyrepagella-bold.otf"),
+                       italic  = here::here("fonts", "texgyrepagella-italic.otf"))
+  }
+  showtext::showtext_auto(TRUE)
+  on.exit(showtext::showtext_auto(FALSE), add = TRUE)
+  ggplot2::ggsave(file, plot, width = FIG_WIDTH, height = height,
+                  units = "in", device = "pdf")
+}
+
 # ---- Formatting for LaTeX ---------------------------------------------------
 
 # Fixed decimals with a math minus sign; "--" for missing values.
