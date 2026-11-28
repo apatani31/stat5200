@@ -124,9 +124,10 @@ Packages used by the models (`sandwich`, `tseries`, `ggplot2`, `data.table`,
 All figures use one theme, `theme_paper()` in `R/functions.R`, with colours,
 font and sizes set in `R/00_config.R`, so they match the report: TeX Gyre
 Pagella text (the report's font, embedded from `fonts/` by `showtext`, so no
-system font install is needed), black for the USDT premium, a recessive grid,
-true minus signs, and a blue/red accent pair checked for colour-blind
-separation. Figures are saved at their printed width (5.525 in), so the
+system font install is needed), a recessive grid and true minus signs. Each
+data series keeps one colour in every figure (USDT premium blue, CCL gap
+orange, IMF Bitcoin premium aqua), checked for colour-blind separation;
+fitted lines and event markers are in neutral ink. Figures are saved at their printed width (5.525 in), so the
 9 pt text appears at 9 pt in the report.
 
 ## Coding standards

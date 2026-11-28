@@ -77,16 +77,19 @@ ECM_LAGS      <- 1L         # lagged differences in the error-correction model
 
 # ---- Figure style (theme_paper() in R/functions.R) ------------------------
 # Matches paper/final_report.tex: TeX Gyre Pagella text (fonts/, GUST Font
-# License), black ink, and figures saved at the width they are printed
-# (0.85 x the 6.5in text width), so FIG_BASE_SIZE is the true point size.
+# License), and figures saved at the width they are printed (0.85 x the
+# 6.5in text width), so FIG_BASE_SIZE is the true point size.
 FIG_FONT      <- "Pagella"
 FIG_WIDTH     <- 5.525      # inches
 FIG_BASE_SIZE <- 9          # points (the paper's \footnotesize)
-FIG_INK       <- "#000000"  # data series: the USDT premium, axis lines
-FIG_TEXT      <- "#333333"  # axis tick labels
+FIG_INK       <- "#0B0B0B"  # axis lines, text, fitted event-study lines
+FIG_TEXT      <- "#52514E"  # axis tick labels
 FIG_GRID      <- "#E6E6E6"  # recessive major grid
 FIG_REF       <- "#8C8C8C"  # zero line and policy-event markers
-FIG_POINT     <- "#7F7F7F"  # daily observations in the event figure
-# Accents, checked for colour-blind separation (OKLab dE 21 under protan):
-FIG_BLUE      <- "#1F5FB0"  # CCL gap
-FIG_RED       <- "#B83A26"  # IMF Bitcoin premium; fitted event-study lines
+# One colour per data series, the same in every figure. Categorical slots
+# 1-3 of the reference palette; they pass colour-blind separation on every
+# pair (worst OKLab dE 9.2, deutan). Aqua is below 3:1 contrast on white, so
+# Figure 3 also distinguishes series by line type and legend.
+FIG_USDT      <- "#2A78D6"  # USDT premium (blue)
+FIG_CCL       <- "#EB6834"  # Argentina's CCL gap (orange)
+FIG_BTC       <- "#1BAF7A"  # IMF Bitcoin premium (aqua)
