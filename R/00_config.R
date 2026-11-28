@@ -82,11 +82,12 @@ ECM_LAGS      <- 1L         # lagged differences in the error-correction model
 FIG_FONT      <- "Pagella"
 FIG_WIDTH     <- 5.525      # inches
 FIG_BASE_SIZE <- 9          # points (the paper's \footnotesize)
-FIG_INK       <- "#000000"  # data series: the USDT premium, axis lines
+# Greyscale only: series are told apart by line type as well as shade, so
+# the figures print identically in black and white.
+FIG_INK       <- "#000000"  # USDT premium, fitted event-study lines, axes
 FIG_TEXT      <- "#333333"  # axis tick labels
 FIG_GRID      <- "#E6E6E6"  # recessive major grid
 FIG_REF       <- "#8C8C8C"  # zero line and policy-event markers
-FIG_POINT     <- "#7F7F7F"  # daily observations in the event figure
-# Accents, checked for colour-blind separation (OKLab dE 21 under protan):
-FIG_BLUE      <- "#1F5FB0"  # CCL gap
-FIG_RED       <- "#B83A26"  # IMF Bitcoin premium; fitted event-study lines
+FIG_POINT     <- "#8C8C8C"  # daily observations in the event figure
+FIG_CCL       <- "#6E6E6E"  # Argentina's CCL gap (dotted)
+FIG_BTC       <- "#4D4D4D"  # IMF Bitcoin premium (dashed)

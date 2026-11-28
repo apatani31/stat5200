@@ -183,13 +183,13 @@ lines_ccl <- melt(arg[, .(iso3 = "ARG", date, `USDT premium` = usdt_premium,
 lines_ccl[, panel := "Argentina: daily, vs CCL"]
 fig <- rbind(lines_ccl, lines_btc)
 fig[, panel := factor(panel, levels = unique(panel))]
-# Colour and line type both identify a series, so the figure also reads in
-# greyscale; the USDT premium is drawn last so it sits on top.
+# Line type and shade both identify a series, so the figure is greyscale;
+# the USDT premium is drawn last so it sits on top.
 fig[, series := factor(series, levels = c("CCL gap", "BTC premium (IMF)",
                                           "USDT premium"))]
 setorder(fig, series)
-series_col <- c(`USDT premium` = FIG_INK, `CCL gap` = FIG_BLUE,
-                `BTC premium (IMF)` = FIG_RED)
+series_col <- c(`USDT premium` = FIG_INK, `CCL gap` = FIG_CCL,
+                `BTC premium (IMF)` = FIG_BTC)
 series_lty <- c(`USDT premium` = "solid", `CCL gap` = "22",
                 `BTC premium (IMF)` = "42")
 p <- ggplot(fig, aes(date, value, colour = series, linetype = series)) +

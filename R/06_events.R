@@ -100,7 +100,7 @@ p <- ggplot(fits, aes(tt, usdt_premium)) +
   geom_vline(xintercept = 0, colour = FIG_REF, linetype = "dotted",
              linewidth = 0.4) +
   geom_point(size = 0.45, colour = FIG_POINT) +
-  geom_line(aes(y = fitted, group = post), colour = FIG_RED, linewidth = 0.6) +
+  geom_line(aes(y = fitted, group = post), colour = FIG_INK, linewidth = 0.6) +
   facet_wrap(~ panel_lab, scales = "free_y", ncol = 2) +
   scale_x_continuous(labels = lab_num) +
   scale_y_continuous(labels = lab_num) +
