@@ -1,0 +1,10 @@
+iso3,series,ric,fields,note
+ARG,spot,ARS=,,Official USD/ARS spot
+TUR,spot,TRY=,,Official USD/TRY spot
+BRA,spot,BRL=,,Official USD/BRL spot
+UKR,spot,UAH=,,Official USD/UAH spot
+ARG,fwd1m,ARS1MNDF=,ORTS_BID|ORTS_ASK,1M NDF; RIC quotes points so use its outright fields (ARS1MNDFOR=FMD not permissioned)
+TUR,fwd1m,TRY1MV=,,1M forward outright (LSEG calculated)
+BRA,fwd1m,BRL1MNDFOR=,,1M NDF outright
+UKR,fwd1m,UAH1MNDFOR=,,1M NDF outright; about 13% stale days in 2022-2023 (NBU peg)
+ARG,parallel,ARSCONTPON=,,CCL weighted rate; Argentine trading days only
