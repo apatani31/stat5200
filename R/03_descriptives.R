@@ -200,7 +200,7 @@ p <- ggplot(fig, aes(date, usdt_premium)) +
   geom_hline(yintercept = 0, colour = FIG_REF, linewidth = 0.3) +
   geom_vline(data = ev, aes(xintercept = date), colour = FIG_REF,
              linetype = "dotted", linewidth = 0.4) +
-  geom_line(colour = FIG_USDT, linewidth = 0.3) +
+  geom_line(colour = FIG_INK, linewidth = 0.3) +
   facet_wrap(~ country, scales = "free_y", ncol = 2) +
   scale_y_continuous(labels = lab_num) +
   labs(x = NULL, y = "USDT premium (log points)") +
