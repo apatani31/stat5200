@@ -171,7 +171,7 @@ eda_cell <- function(cc, stat) {
 }
 rows_c <- vapply(COUNTRIES$iso3, function(cc) {
   n <- desc[Country == cc & Variable == vars[["usdt_premium"]], N]
-  paste(c(cc, if (length(n)) as.integer(n) else "--",
+  paste(c(COUNTRY_NAMES[[cc]], if (length(n)) as.integer(n) else "--",
           vapply(key, function(v) cell(cc, v), ""),
           eda_cell(cc, "arone"), eda_cell(cc, "corrbtc")), collapse = " & ")
 }, "")
